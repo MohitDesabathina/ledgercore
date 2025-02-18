@@ -1,0 +1,3 @@
+# LedgerCore
+Store amounts as integral minor units. Account identity includes currency. A single journal row represents both legs so a half-transfer cannot be committed. Holds reserve funds without changing book balances. Capture posts both legs and removes the reservation atomically.
+Serialize journal appends on a locked head row to impose a deterministic audit and historical order. This bounds throughput even for unrelated accounts. Measure that trade-off under hot-account contention. A transaction rollback leaves the prior head intact. The local chain detects inconsistencies against a trusted head. Database administrators can rewrite history, so it provides no external attestation. Synthetic opening balances are immutable reference inputs for reconciliation.
