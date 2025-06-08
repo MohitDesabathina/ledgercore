@@ -37,7 +37,20 @@ class LedgerTest {
         ledger.post(move("RELEASE",40000,r.request()));
         assertTrue(ledger.reconciled());
     }
-    
+    @Test void hotAccount() throws Exception {
+        try(var pool=Executors.newFixedThreadPool(8)){
+            var tasks=new ArrayList<Future<Integer>>();
+            for(int n=0;n<24;n++)tasks.add(pool.submit(()->{
+                try {ledger.post(move("TRANSFER",10000,null));return 1;}
+                catch(DataIntegrityViolationException rejected){return 0;}
+            }));
+            int accepted=0;
+            for(var f:tasks)accepted+=f.get();
+            assertEquals(10,accepted);
+            assertEquals(20,value("SELECT count(*) FROM legs"));
+            assertTrue(ledger.reconciled());
+        }
+    }
     
     
     
