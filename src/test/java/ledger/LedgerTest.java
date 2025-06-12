@@ -51,7 +51,16 @@ class LedgerTest {
             assertTrue(ledger.reconciled());
         }
     }
-    
+    @Test void duplicateRace() throws Exception {
+        var i=move("TRANSFER",123,null);
+        try(var pool=Executors.newFixedThreadPool(6)){
+            var calls=new ArrayList<Future<Long>>();
+            for(int n=0;n<12;n++)calls.add(pool.submit(()->ledger.post(i)));
+            for(var call:calls)assertEquals(1L,call.get());
+        }
+        assertThrows(IllegalStateException.class,()->ledger.post(new Intent(i.request(),"TRANSFER","Atlas","Birch","USD",124,null)));
+        assertEquals(1,value("SELECT count(*) FROM journal"));
+    }
     
     
     
