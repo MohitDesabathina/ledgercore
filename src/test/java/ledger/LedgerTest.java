@@ -61,7 +61,25 @@ class LedgerTest {
         assertThrows(IllegalStateException.class,()->ledger.post(new Intent(i.request(),"TRANSFER","Atlas","Birch","USD",124,null)));
         assertEquals(1,value("SELECT count(*) FROM journal"));
     }
-    
+    @Test void property(){
+        Random random=new Random(3107);
+        String[] owners={"Atlas","Birch","Cedar"};
+        long[][] expected={{100000,100000,100000},{100000,100000,100000}};
+        ledger.tx.executeWithoutResult(status->{
+            for(int n=0;n<250;n++){
+                int c=random.nextInt(2),a=random.nextInt(3),b=(a+1+random.nextInt(2))%3;
+                long amount=1+random.nextInt(500);
+                ledger.post(new Intent(UUID.randomUUID(),"TRANSFER",owners[a],owners[b],c==0?"USD":"EUR",amount,null));
+                expected[c][a]-=amount;expected[c][b]+=amount;
+                if(n%25==0)assertTrue(ledger.reconciled());
+            }
+        });
+        for(int c=0;c<2;c++)for(int a=0;a<3;a++)
+            assertEquals(expected[c][a],ledger.db.queryForObject("SELECT book FROM wallet WHERE owner_id=? AND currency=?",
+                Long.class,owners[a],c==0?"USD":"EUR"));
+        assertEquals(0,value("SELECT sum(delta) FROM legs"));
+        assertTrue(ledger.reconciled());
+    }
     
     
 }
