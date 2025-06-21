@@ -80,6 +80,15 @@ class LedgerTest {
         assertEquals(0,value("SELECT sum(delta) FROM legs"));
         assertTrue(ledger.reconciled());
     }
-    
+    @Test void rollbackAndCorruption(){
+        ledger.tx.executeWithoutResult(status->{ledger.post(move("TRANSFER",1,null));status.setRollbackOnly();});
+        assertEquals(0,value("SELECT seq FROM head"));
+        ledger.post(move("TRANSFER",1,null));
+        assertThrows(DataIntegrityViolationException.class,()->ledger.db.execute("UPDATE journal SET units=10"));
+        ledger.db.execute("UPDATE wallet SET book=book+1 WHERE owner_id='Atlas'");
+        assertFalse(ledger.reconciled());
+        ledger.db.execute("UPDATE wallet SET book=book-1 WHERE owner_id='Atlas';UPDATE head SET digest='changed'");
+        assertFalse(ledger.reconciled());
+    }
     
 }
