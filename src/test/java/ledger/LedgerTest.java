@@ -90,5 +90,19 @@ class LedgerTest {
         ledger.db.execute("UPDATE wallet SET book=book-1 WHERE owner_id='Atlas';UPDATE head SET digest='changed'");
         assertFalse(ledger.reconciled());
     }
-    
+    @Test void writerCrash() throws Exception {
+        var payment=move("TRANSFER",1200,null);
+        for(boolean commit:new boolean[]{false,true}){
+            var child=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
+                "-cp",System.getProperty("surefire.test.class.path",System.getProperty("java.class.path")),
+                CrashWriter.class.getName(),String.valueOf(pg.getPort()),payment.request().toString(),String.valueOf(commit))
+                .redirectErrorStream(true).redirectOutput(Path.of("target","writer-"+commit+".log").toFile()).start();
+            assertTrue(child.waitFor(30,TimeUnit.SECONDS));
+            assertEquals(73,child.exitValue());
+            assertEquals(commit?1:0,value("SELECT seq FROM head FOR UPDATE"));
+            assertTrue(ledger.reconciled());
+        }
+        assertEquals(1,ledger.post(payment));
+        assertEquals(98800,value("SELECT book FROM wallet WHERE owner_id='Atlas' AND currency='USD'"));
+    }
 }
