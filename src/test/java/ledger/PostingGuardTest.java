@@ -1,0 +1,53 @@
+package ledger;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import java.util.concurrent.*;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class PostingGuardTest {
+    static EmbeddedPostgres pg;
+    static Ledger ledger;
+
+    @BeforeAll static void start() throws Exception {
+        pg=Database.open(Files.createTempDirectory(Path.of("target"),"guard"));
+        ledger=new Ledger(pg.getPostgresDatabase());
+    }
+
+    @AfterAll static void close() throws Exception {
+        if(pg!=null) pg.close();
+    }
+
+    @BeforeEach void reset() {
+        ledger.db.execute("""
+            TRUNCATE journal;
+            UPDATE wallet SET opening=100000,book=100000,reserved=0;
+            UPDATE head SET seq=0,digest='genesis'
+            """);
+    }
+
+    private Ledger.Intent transfer() {
+        return new Ledger.Intent(UUID.randomUUID(),"TRANSFER","Atlas","Birch","EUR",100,null);
+    }
+
+    @Test void staleGuardAllowsOnlyIdenticalReplays() {
+        var first=transfer();
+        assertEquals(1L,ledger.post(first,0L));
+        assertEquals(2L,ledger.post(transfer(),1L));
+        assertEquals(1L,ledger.post(first,0L));
+        var changed=new Ledger.Intent(first.request(),"TRANSFER","Atlas","Birch","EUR",101,null);
+        assertThrows(IllegalStateException.class,()->ledger.post(changed,2L));
+        assertThrows(IllegalStateException.class,()->ledger.post(transfer(),1L));
+        assertThrows(IllegalArgumentException.class,()->ledger.post(transfer(),-1L));
+        assertEquals(2L,ledger.db.queryForObject("SELECT seq FROM head",Long.class));
+    }
+
+    
+
+    
+
+    
+}
