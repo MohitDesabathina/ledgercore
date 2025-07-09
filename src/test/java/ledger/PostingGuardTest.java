@@ -45,7 +45,21 @@ class PostingGuardTest {
         assertEquals(2L,ledger.db.queryForObject("SELECT seq FROM head",Long.class));
     }
 
-    
+    @Test void oneWriterPerExpectedSequence() throws Exception {
+        var start = new CountDownLatch(1);
+        Callable<Integer> submit = () -> {
+            start.await();
+            try {ledger.post(transfer(),0L);return 1;}
+            catch (IllegalStateException stale){return 0;}
+        };
+        try (var workers=Executors.newFixedThreadPool(2)) {
+            var a=workers.submit(submit);
+            var b=workers.submit(submit);
+            start.countDown();
+            assertEquals(1,a.get(20,TimeUnit.SECONDS)+b.get(20,TimeUnit.SECONDS));
+        }
+        assertTrue(ledger.reconciled());
+    }
 
     
 
