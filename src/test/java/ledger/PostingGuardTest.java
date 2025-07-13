@@ -61,7 +61,10 @@ class PostingGuardTest {
         assertTrue(ledger.reconciled());
     }
 
-    
+    @Test void simultaneousOpeningAndBookDriftFailsReconciliation() {
+        ledger.db.update("UPDATE wallet SET opening=opening+1,book=book+1 WHERE owner_id='Cedar' AND currency='USD'");
+        assertFalse(ledger.reconciled());
+    }
 
     
 }
