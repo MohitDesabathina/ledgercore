@@ -66,5 +66,11 @@ class PostingGuardTest {
         assertFalse(ledger.reconciled());
     }
 
-    
+    @Test void headDisagreementBlocksNewEntries() {
+        ledger.post(transfer());
+        ledger.db.update("UPDATE head SET seq=2");
+        assertFalse(ledger.reconciled());
+        assertThrows(IllegalStateException.class,()->ledger.post(transfer()));
+        assertEquals(1L,ledger.db.queryForObject("SELECT count(*) FROM journal",Long.class));
+    }
 }
