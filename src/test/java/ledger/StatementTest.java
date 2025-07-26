@@ -52,7 +52,24 @@ class StatementTest {
         assertEquals(0,service.page("Cedar","USD",0,5L,0,10).matching());
     }
 
-    
+    @Test void pinnedPagesStayConsistentAfterNewPosts(){
+        ledger.tx.executeWithoutResult(tx->{
+            for(int n=0;n<55;n++)post("TRANSFER","Atlas","Cedar","USD",7,null);
+        });
+        var first=service.page("Atlas","USD",0,null,0,40);
+        post("TRANSFER","Atlas","Cedar","USD",900,null);
+        var tail=service.page("Atlas","USD",0,first.to(),40,40);
+        assertEquals(56,tail.head());
+        assertEquals(55,tail.matching());
+        assertEquals(15,tail.entries().size());
+        assertEquals(100000-41*7,tail.entries().getFirst().posted());
+        assertEquals(first.closing(),tail.closing());
+        assertEquals(385,tail.debits());
+        assertTrue(tail.reconciled());
+        var past=service.page("Atlas","USD",0,first.to(),55,40);
+        assertTrue(past.entries().isEmpty());
+        assertEquals(first.closing(),past.closing());
+    }
 
     
 }
