@@ -71,5 +71,16 @@ class StatementTest {
         assertEquals(first.closing(),past.closing());
     }
 
-    
+    @Test void validatesBoundsAndDetectsWalletDamage(){
+        var genesis=service.page("Atlas","USD",0,0L,0,1);
+        assertEquals(genesis.opening(),genesis.closing());
+        assertTrue(genesis.reconciled());
+        assertThrows(IllegalArgumentException.class,()->service.page("Unknown","USD",0,null,0,1));
+        assertThrows(IllegalArgumentException.class,()->service.page("Atlas","USD",0,1L,0,10));
+        assertThrows(IllegalArgumentException.class,()->service.page("Atlas","USD",1,0L,0,10));
+        assertThrows(IllegalArgumentException.class,()->service.page("Atlas","USD",0,null,-1,1));
+        assertThrows(IllegalArgumentException.class,()->service.page("Atlas","USD",0,null,0,201));
+        ledger.db.update("UPDATE wallet SET book=book+1 WHERE owner_id='Atlas' AND currency='EUR'");
+        assertFalse(service.page("Atlas","USD",0,null,0,1).reconciled());
+    }
 }
