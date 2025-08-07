@@ -52,7 +52,15 @@ class Console {
     private final Ledger ledger;
     private final Statement statements;
     Console(Ledger ledger){this.ledger=ledger;this.statements=new Statement(ledger);}
-    
+    @GetMapping("/statement")
+    Statement.Page statement(@RequestParam("account") String account,
+                             @RequestParam("currency") String currency,
+                             @RequestParam(name="from",defaultValue="0") long from,
+                             @RequestParam(name="to",required=false) Long to,
+                             @RequestParam(name="offset",defaultValue="0") long offset,
+                             @RequestParam(name="limit",defaultValue="40") int limit){
+        return statements.page(account,currency,from,to,offset,limit);
+    }
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     void invalid(){}
