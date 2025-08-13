@@ -64,7 +64,13 @@ class Console {
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     void invalid(){}
-    
+    @PostMapping(value="/instructions",headers="X-Lab=local",consumes="application/json")
+    Map<String,Long> submit(@RequestBody Ledger.Intent i,
+            @RequestHeader(name="X-Expected-Seq",required=false) Long expected){
+        if(!Set.of("Atlas","Birch","Cedar").containsAll(List.of(i.src(),i.dst()))||
+          !Set.of("USD","EUR").contains(i.currency()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return Map.of("seq",ledger.post(i,expected));
+    }
     @GetMapping("/state")
     Map<String,Object> state(@RequestParam(required=false) Long at){
         var db=ledger.db;
