@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>LedgerCore · Journal</title>
+ <link rel="stylesheet" href="journal.css">
+ <script defer src="journal.js"></script>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round">
+   <path d="M7 8h17c3 0 5 2 5 5v15H12c-3 0-5-2-5-5zm6 0v20m4-14h8m-8 5h8"/>
+  </svg>LedgerCore
+ </div>
+ <div class="group"><strong id="health" role="status">Checking journal</strong><button id="theme">Dark mode</button></div>
+</header>
+<div class="intro row">
+ <div><h1>Account balances</h1><p>Synthetic accounts · Local ledger · <span id="counter">Connecting</span></p></div>
+ <form id="history">
+  <label>As of sequence<input id="at" type="number" min="0" step="1" placeholder="Latest"></label>
+  <button>View</button><button type="button" id="live">Latest</button>
+ </form>
+</div>
+<div id="error" class="warning" role="alert" hidden></div>
+<div id="mode" class="warning" hidden></div>
+<div class="layout">
+ <section>
+  <h2>New instruction</h2>
+  <form id="post">
+   <fieldset id="entry" disabled>
+    <legend class="sr">Transfer or reserve funds</legend>
+    <label>Action<select id="kind"><option>TRANSFER</option><option>HOLD</option></select></label>
+    <div class="inputs">
+     <label>From<select id="src"><option>Atlas</option><option>Birch</option><option>Cedar</option></select></label>
+     <label>To<select id="dst"><option>Birch</option><option>Cedar</option><option>Atlas</option></select></label>
+     <label>Amount<input id="amount" type="number" required min="0.01" max="10000000" step="0.01" value="50.00"></label>
+     <label>Currency<select id="code"><option>USD</option><option>EUR</option></select></label>
+    </div>
+    <p id="preview"></p>
+    <button class="primary" id="submit">Post instruction</button>
+   </fieldset>
+   <output id="notice" role="status"></output>
+   <button id="retry" type="button" hidden>Retry same request</button>
+  </form>
+ </section>
+ <section>
+  <div class="row"><h2>Balances by currency</h2><span class="label" id="snapshot">Loading…</span></div>
+  <dl id="totals"></dl>
+  <div class="scroll" tabindex="0" role="region" aria-label="Wallet balances">
+   <table><thead><tr><th>Account</th><th>Currency</th><th>Posted</th><th>Held</th><th>Available</th></tr></thead><tbody id="balances"></tbody></table>
+  </div>
+  <p>Available funds equal posted balances less outstanding holds. Each currency is conserved independently.</p>
+ </section>
+</div>
+<section id="open" hidden>
+ <h2>Active holds</h2>
+ <p>Capture posts the reserved amount. Release returns it to the source account.</p>
+ <div id="holds"></div>
+</section>
+<section id="wallet">
+ <div class="row"><h2>Account statement</h2><strong id="verdict">Checking</strong></div>
+ <form id="statement">
+  <label>Account<select id="account"><option>Atlas</option><option>Birch</option><option>Cedar</option></select></label>
+  <label>Currency<select id="currency"><option>USD</option><option>EUR</option></select></label>
+  <label>Opening sequence<input type="number" id="from" min="0" required value="0"></label>
+  <button id="inspect">Load statement</button>
+  <button type="button" id="export" disabled>Export CSV ↓</button>
+ </form>
+ <div id="details" hidden>
+  <p id="range"></p>
+  <dl id="figures"></dl>
+  <div class="scroll" tabindex="0" role="region" aria-label="Statement entries">
+   <table>
+    <thead><tr><th>Seq</th><th>Instruction</th><th>Route</th><th>Posted Δ</th><th>Held Δ</th><th>Posted</th><th>Held</th><th>Available</th></tr></thead>
+    <tbody id="lines"></tbody>
+   </table>
+  </div>
+  <div class="row pager"><button id="previous">Previous</button><small id="page"></small><button id="next">Next</button></div>
+  <p>Only changes to the selected wallet appear. The CSV includes all matching entries through the displayed sequence. Amounts are exported in minor units.</p>
+ </div>
+ <output id="progress" role="status"></output>
+</section>
+<section>
+ <div class="row"><h2>Journal</h2><span class="label">Latest 40 at snapshot</span></div>
+ <p>Select a sequence to review its historical balances. Expand a digest to inspect the full hash and request ID.</p>
+ <div class="scroll" tabindex="0" role="region" aria-label="Journal entries">
+  <table><thead><tr><th>Seq</th><th>Instruction</th><th>Route</th><th>Amount</th><th>Audit hash</th></tr></thead><tbody id="events"></tbody></table>
+ </div>
+ <p id="empty"></p>
+</section>
+<footer>Local simulation only · All postings and holds use integer minor units · No external settlement</footer>
+</main>
+</body>
+</html>
