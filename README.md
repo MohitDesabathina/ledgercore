@@ -1,0 +1,23 @@
+# LedgerCore
+Synthetic data for a trusted local workstation. Keep the database and API private. No user authentication.
+
+## Local workflow
+Use Temurin 21.0.13.1+2 via JAVA_HOME or .runtime/jdk. On Windows run setup.bat, verify.bat fast, verify.bat full, then run.bat. Open the loopback port printed by Tomcat. Stop with Ctrl+C. The first setup fetches Maven 3.9.11 and locked dependencies from Maven Central. Supply offline to setup with the verified .runtime/m.zip and .runtime/repo caches. The Maven wrapper always works offline. For a failed checksum, preserve the suspect cache and build from a fresh copy.
+On macOS use sh setup.sh, sh verify.sh fast, sh verify.sh full and sh run.sh. macOS not runtime-verified. Native platform coverage depends on the locked database binaries. Windows Lite is the release target. Docker unavailable on the test host.
+
+The embedded server uses .runtime/data. Back up the directory after shutdown. Preserve the original if startup fails. Check for another instance and restore a known good copy separately. Never force a lock open. Test databases are separate. Reproduce Windows packaging with pwsh -NoProfile -File release.ps1 from a Git working tree with JAVA_HOME set, Git, Edge and PowerShell 7 available. The source archives omit runtime and private logs.
+
+## Exercise the ledger
+Post a USD transfer, then create a hold. Capture posts the reserved amount, release frees it. View an earlier sequence to check balances. Latest resumes writing. Unknown outcomes keep the same request ID in the current browser tab for safe retries. Currency conversion is out of scope.
+
+POST /api/instructions with JSON and X-Lab header set to local. Example body
+```json
+{"request":"12345678-1234-4234-a234-123456789012","kind":"HOLD","src":"Atlas","dst":"Birch","currency":"EUR","units":500}
+```
+Use TRANSFER or HOLD with no ref. CAPTURE or RELEASE needs a new request plus the original hold UUID as ref and identical route and units. Response carries seq. Invalid inputs return 400, conflicts 409, temporary database failures 503. GET /api/state?at=0 returns the opening balances. Omit at for current. The integrity indicator always checks the entire journal.
+
+## Optional Docker
+Set LEDGER_PG_PASSWORD locally without storing it in source. Run docker compose up -d, inspect docker compose port postgres 5432, then set LEDGER_PG_PORT to that host port before launching. Use only an empty dedicated ledger database. Compose uses a version tag without a pinned image digest. This profile has not been run. The automated full suite still exercises embedded PostgreSQL.
+
+## Transaction consistency and statement exports
+Use Latest before writing. X-Expected-Seq optionally fences new instructions while preserving same-request retries. GET /api/statement?account=Atlas&currency=USD&from=0&to=10&offset=0&limit=40 starts after the opening sequence and includes the ending sequence. Transfers and captures affect posted balances. Holds reduce availability until captured or released. Export verifies every page through the displayed sequence in minor units.
