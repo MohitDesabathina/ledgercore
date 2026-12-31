@@ -105,4 +105,21 @@ class LedgerTest {
         assertEquals(1,ledger.post(payment));
         assertEquals(98800,value("SELECT book FROM wallet WHERE owner_id='Atlas' AND currency='USD'"));
     }
+
+    @Test void captureRetryCannotBeRedirectedToAnEqualHold() {
+        var first = move("HOLD", 500, null);
+        var second = move("HOLD", 500, null);
+        ledger.post(first);
+        ledger.post(second);
+        var capture = move("CAPTURE", 500, first.request());
+        assertEquals(3, ledger.post(capture));
+        var redirected = new Intent(capture.request(), "CAPTURE", "Atlas", "Birch",
+                "USD", 500, second.request());
+        assertThrows(IllegalStateException.class, () -> ledger.post(redirected));
+        assertEquals(3, ledger.post(capture));
+        assertEquals(500, value("SELECT held FROM balances(3) WHERE account='Atlas' AND code='USD'"));
+        assertEquals(4, ledger.post(move("RELEASE", 500, second.request())));
+        assertEquals(99500, value("SELECT book FROM wallet WHERE owner_id='Atlas' AND currency='USD'"));
+        assertTrue(ledger.reconciled());
+    }
 }
