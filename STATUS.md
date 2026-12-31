@@ -1,4 +1,14 @@
-> **Historical development log.** Checkpoints, pending tasks and artifact paths refer to the local builds described below. Files mentioned here may be absent from this checkout. See the [README](README.md) for usage instructions and notes on reconstructed dates.
+# Development notes
+
+GitHub records December 30, 2026 (UTC) as the creation date of this repository. Earlier commit dates include reconstructed milestones and cannot establish the original development timeline.
+
+Earlier work logs refer to “Agent 2.” The [documentation change](https://github.com/MohitDesabathina/ledgercore/commit/d72e0755318de48d9753437bd507c940c41ea851) preserves the original wording in its diff. That label does not identify the author of individual code changes.
+
+OpenAI Codex assisted with documentation and CI configuration. See the [workflow](.github/workflows/ci.yml) for the checks it runs and [GitHub Actions](https://github.com/MohitDesabathina/ledgercore/actions/workflows/ci.yml) for results by commit. The [benchmark notes](BENCHMARK.md) describe the available measurements.
+
+## Historical log
+
+The entries below retain the original build notes. Pending tasks, local paths and packaging results reflect those runs. Some referenced files are outside this repository. Follow the [README](README.md) for current instructions.
 
 # IMPLEMENTING | New app. Approval row inspected. Next implement and test core workflow.
 Maven 3.9.11 -B -ntp verify with app-local repository exit 0 35.498s evidence/bootstrap.log, zero tests before implementation. Added PostgreSQL journal and tests. Next execute LedgerTest.

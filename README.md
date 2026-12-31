@@ -2,7 +2,11 @@
 
 LedgerCore records transfers and holds in PostgreSQL. Each posted transfer has one journal entry covering both accounts. You can reconstruct balances at a chosen sequence and compare them with the current wallet totals.
 
-[Implementation](src/main/resources/ledger.sql) · [Tests](src/test/java/ledger/LedgerTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md)
+[Implementation](src/main/resources/ledger.sql) · [Tests](src/test/java/ledger/LedgerTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md) · [CI runs](https://github.com/MohitDesabathina/ledgercore/actions/workflows/ci.yml)
+
+[Regression test](https://github.com/MohitDesabathina/ledgercore/blob/c32602fb41d2e8f2068dbfcdca59e77256cc9381/src/test/java/ledger/LedgerTest.java#L54) · Twelve submissions of one transfer share a single journal entry. Changing the amount under the same request ID fails.
+
+> **Project history.** Published on GitHub in December 2026. The commit history includes reconstructed milestones. [Development notes](STATUS.md) explain the dates and the scope of the tests.
 
 Synthetic data for a trusted local workstation. Keep the database and API private. No user authentication.
 
@@ -26,7 +30,3 @@ Set LEDGER_PG_PASSWORD locally without storing it in source. Run docker compose 
 
 ## Transaction consistency and statement exports
 Use Latest before writing. X-Expected-Seq optionally fences new instructions while preserving same-request retries. GET /api/statement?account=Atlas&currency=USD&from=0&to=10&offset=0&limit=40 starts after the opening sequence and includes the ending sequence. Transfers and captures affect posted balances. Holds reduce availability until captured or released. Export verifies every page through the displayed sequence in minor units.
-
-## Project history
-
-Some Git dates represent reconstructed portfolio milestones and may differ from actual development dates. [Development notes](STATUS.md) record local checks and limitations.
