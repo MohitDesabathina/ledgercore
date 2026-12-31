@@ -1,3 +1,5 @@
+> **Historical development log.** Checkpoints, pending tasks and artifact paths refer to the local builds described below. Files mentioned here may be absent from this checkout. See the [README](README.md) for usage instructions and notes on reconstructed dates.
+
 # IMPLEMENTING | New app. Approval row inspected. Next implement and test core workflow.
 Maven 3.9.11 -B -ntp verify with app-local repository exit 0 35.498s evidence/bootstrap.log, zero tests before implementation. Added PostgreSQL journal and tests. Next execute LedgerTest.
 Maven -B -ntp test exit 1 at schema initialization 23.374s evidence/core.log. Correction 1 renamed reserved trigger freeze to prevent_mutation. Same command exit 0 5/5 tests 15.542s evidence/core2.log. Temporary PostgreSQL data retained under target with cleanup warning. Next test writer process death before and after commit.
