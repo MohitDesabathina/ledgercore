@@ -4,7 +4,7 @@ LedgerCore records transfers and holds in PostgreSQL. Each posted transfer has o
 
 [Implementation](src/main/resources/ledger.sql) · [Tests](src/test/java/ledger/LedgerTest.java) · [Architecture](ARCHITECTURE.md) · [Benchmark](BENCHMARK.md) · [CI runs](https://github.com/MohitDesabathina/ledgercore/actions/workflows/ci.yml)
 
-[Regression test](https://github.com/MohitDesabathina/ledgercore/blob/c32602fb41d2e8f2068dbfcdca59e77256cc9381/src/test/java/ledger/LedgerTest.java#L54) · Twelve submissions of one transfer share a single journal entry. Changing the amount under the same request ID fails.
+[Regression test](https://github.com/MohitDesabathina/ledgercore/blob/c32602fb41d2e8f2068dbfcdca59e77256cc9381/src/test/java/ledger/LedgerTest.java#L54) · A six-thread pool handles 12 submissions of the same transfer. The ledger records one entry and rejects a different amount under the same request ID.
 
 > **Project history.** Published on GitHub in December 2026. The commit history includes reconstructed milestones. [Development notes](STATUS.md) explain the dates and the scope of the tests.
 
