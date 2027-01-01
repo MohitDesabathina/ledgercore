@@ -122,4 +122,35 @@ class LedgerTest {
         assertEquals(99500, value("SELECT book FROM wallet WHERE owner_id='Atlas' AND currency='USD'"));
         assertTrue(ledger.reconciled());
     }
+
+    @Test void competingCaptureAndReleaseSettleOneHold() throws Exception {
+        var hold = move("HOLD", 500, null);
+        assertEquals(1, ledger.post(hold));
+        var capture = move("CAPTURE", 500, hold.request());
+        var release = move("RELEASE", 500, hold.request());
+        var start = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var results = new ArrayList<Future<Boolean>>();
+            for (var instruction : List.of(capture, release)) {
+                results.add(pool.submit(() -> {
+                    start.await(10, TimeUnit.SECONDS);
+                    try {
+                        assertEquals(2, ledger.post(instruction));
+                        return true;
+                    } catch (DataIntegrityViolationException alreadySettled) {
+                        return false;
+                    }
+                }));
+            }
+            boolean captured = results.get(0).get(30, TimeUnit.SECONDS);
+            assertNotEquals(captured, results.get(1).get(30, TimeUnit.SECONDS).booleanValue());
+            // A lost response must not make the winning instruction settle twice.
+            assertEquals(2, ledger.post(captured ? capture : release));
+            assertEquals(captured ? 99500 : 100000,
+                    value("SELECT book FROM wallet WHERE owner_id='Atlas' AND currency='USD'"));
+        }
+        assertEquals(2, value("SELECT count(*) FROM journal"));
+        assertEquals(0, value("SELECT held FROM balances(2) WHERE account='Atlas' AND code='USD'"));
+        assertTrue(ledger.reconciled());
+    }
 }
