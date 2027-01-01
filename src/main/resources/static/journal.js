@@ -84,6 +84,8 @@ async function api(path,command){
   const options=command?{method:'POST',headers:{'Content-Type':'application/json','X-Lab':'local',
     ...(command.head!=null?{'X-Expected-Seq':String(command.head)}:{})},body:JSON.stringify(command.body)}:{};
   const response=await fetch('/api/'+path,{...options,cache:'no-store',signal:AbortSignal.timeout(20000)});
+  if(response.status===500 && (await response.json().catch(()=>null))?.code==='JOURNAL_INCONSISTENT')
+    throw Object.assign(Error('Journal integrity check failed. Stop posting and inspect the database.'),{integrity:true});
   if(!response.ok)throw Object.assign(Error(response.status===400?'Check the sequence range or instruction fields.':
     response.status===409?'Conflict. Review the current journal, funds, hold and request ID.':'Ledger service unavailable.'),{status:response.status});
   return response.json();
@@ -194,7 +196,12 @@ function post(body,retry=false){
       remember(null);
       text('notice','Recorded at sequence '+result.seq);
     }catch(e){
-      if([400,409].includes(e.status)){
+      if(e.integrity){
+        remember(null);
+        state.valid=false;
+        text('notice',e.message);
+        return;
+      }else if([400,409].includes(e.status)){
         remember(null);
         text('notice','Rejected. Check the accounts, balance and hold.');
         message(e.message);

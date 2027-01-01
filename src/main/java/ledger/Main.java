@@ -92,8 +92,13 @@ class Console {
                     """,seq,seq));
         });
     }
-    @ExceptionHandler({IllegalStateException.class,org.springframework.dao.DataIntegrityViolationException.class})
+    @ExceptionHandler({Ledger.PostingConflict.class,org.springframework.dao.DataIntegrityViolationException.class})
     ResponseEntity<?> conflict(){return ResponseEntity.status(409).body(Map.of("message","Check funds, reservation and request identity."));}
+    @ExceptionHandler(Ledger.IntegrityFailure.class)
+    ResponseEntity<?> integrityFailure(){
+        return ResponseEntity.status(500).body(Map.of("code","JOURNAL_INCONSISTENT",
+                "message","Stop posting and inspect the journal before retrying."));
+    }
     @ExceptionHandler(org.springframework.dao.DataAccessException.class)
     ResponseEntity<?> unavailable(){return ResponseEntity.status(503).body(Map.of("message","Retry the same request."));}
 }

@@ -39,8 +39,8 @@ class PostingGuardTest {
         assertEquals(2L,ledger.post(transfer(),1L));
         assertEquals(1L,ledger.post(first,0L));
         var changed=new Ledger.Intent(first.request(),"TRANSFER","Atlas","Birch","EUR",101,null);
-        assertThrows(IllegalStateException.class,()->ledger.post(changed,2L));
-        assertThrows(IllegalStateException.class,()->ledger.post(transfer(),1L));
+        assertThrows(Ledger.PostingConflict.class,()->ledger.post(changed,2L));
+        assertThrows(Ledger.PostingConflict.class,()->ledger.post(transfer(),1L));
         assertThrows(IllegalArgumentException.class,()->ledger.post(transfer(),-1L));
         assertEquals(2L,ledger.db.queryForObject("SELECT seq FROM head",Long.class));
     }
@@ -70,7 +70,28 @@ class PostingGuardTest {
         ledger.post(transfer());
         ledger.db.update("UPDATE head SET seq=2");
         assertFalse(ledger.reconciled());
-        assertThrows(IllegalStateException.class,()->ledger.post(transfer()));
+        assertThrows(Ledger.IntegrityFailure.class,()->ledger.post(transfer()));
         assertEquals(1L,ledger.db.queryForObject("SELECT count(*) FROM journal",Long.class));
+    }
+
+    @Test void distinguishBrokenHeadFromStaleRequestOverHttp() throws Exception {
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
+                .standaloneSetup(new Console(ledger)).build();
+        ledger.post(transfer());
+        var payload = """
+                {"request":"abc01234-1234-4234-a234-123456789012","kind":"TRANSFER",
+                 "src":"Atlas","dst":"Birch","currency":"EUR","units":100}
+                """;
+        var post = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/api/instructions").contentType("application/json").header("X-Lab","local").content(payload);
+        assertEquals(409, mvc.perform(post.header("X-Expected-Seq","0")).andReturn().getResponse().getStatus());
+
+        ledger.db.update("UPDATE head SET digest='damaged'");
+        var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/api/instructions").contentType("application/json").header("X-Lab","local").content(payload))
+                .andReturn().getResponse();
+        assertEquals(500, response.getStatus());
+        assertTrue(response.getContentAsString().contains("JOURNAL_INCONSISTENT"));
+        assertEquals(1L, ledger.db.queryForObject("SELECT count(*) FROM journal", Long.class));
     }
 }

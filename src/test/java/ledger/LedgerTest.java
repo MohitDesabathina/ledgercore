@@ -138,6 +138,12 @@ class LedgerTest {
                         assertEquals(2, ledger.post(instruction));
                         return true;
                     } catch (DataIntegrityViolationException alreadySettled) {
+                        // A different constraint failure must not count as a correctly rejected settlement.
+                        var cause = assertInstanceOf(org.postgresql.util.PSQLException.class,
+                                alreadySettled.getMostSpecificCause());
+                        assertEquals("23505", cause.getSQLState());
+                        assertNotNull(cause.getServerErrorMessage());
+                        assertEquals("journal_ref_key", cause.getServerErrorMessage().getConstraint());
                         return false;
                     }
                 }));
@@ -148,6 +154,11 @@ class LedgerTest {
             assertEquals(2, ledger.post(captured ? capture : release));
             assertEquals(captured ? 99500 : 100000,
                     value("SELECT book FROM wallet WHERE owner_id='Atlas' AND currency='USD'"));
+            assertEquals(captured ? 100500 : 100000,
+                    value("SELECT book FROM wallet WHERE owner_id='Birch' AND currency='USD'"));
+            assertEquals(0, value("SELECT reserved FROM wallet WHERE owner_id='Atlas' AND currency='USD'"));
+            assertEquals(captured ? capture.request() : release.request(),
+                    ledger.db.queryForObject("SELECT request FROM journal WHERE ref=?", UUID.class, hold.request()));
         }
         assertEquals(2, value("SELECT count(*) FROM journal"));
         assertEquals(0, value("SELECT held FROM balances(2) WHERE account='Atlas' AND code='USD'"));

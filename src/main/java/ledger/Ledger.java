@@ -7,6 +7,12 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 final class Ledger {
+    static final class PostingConflict extends IllegalStateException {
+        PostingConflict(String message) { super(message); }
+    }
+    static final class IntegrityFailure extends IllegalStateException {
+        IntegrityFailure() { super("Journal head inconsistent"); }
+    }
     record Intent(UUID request,String kind,String src,String dst,String currency,long units,UUID ref) {
         Intent {
             if(request==null || kind==null || src==null || dst==null || currency==null ||
@@ -39,9 +45,9 @@ final class Ledger {
             long result = db.queryForObject("""
                 SELECT post_instruction(?::uuid,?::text,?::text,?::text,?::text,?::bigint,?::uuid,?::bigint)
                 """, Long.class, i.request,i.kind,i.src,i.dst,i.currency,i.units,i.ref,expectedSeq);
-            if (result == -1) throw new IllegalStateException("Request already used");
-            if (result == -2) throw new IllegalStateException("Stale journal sequence");
-            if (result <= 0) throw new IllegalStateException("Journal head inconsistent");
+            if (result == -1) throw new PostingConflict("Request already used");
+            if (result == -2) throw new PostingConflict("Stale journal sequence");
+            if (result <= 0) throw new IntegrityFailure();
             return result;
         });
     }

@@ -33,6 +33,8 @@ POST /api/instructions with JSON and X-Lab header set to local. Example body
 ```
 Use TRANSFER or HOLD with no ref. CAPTURE or RELEASE needs a new request plus the original hold UUID as ref and identical route and units. Response carries seq. Invalid inputs return 400, conflicts 409, temporary database failures 503. GET /api/state?at=0 returns the opening balances. Omit at for current. The integrity indicator always checks the entire journal.
 
+An inconsistent journal head blocks a new posting with HTTP 500 and code `JOURNAL_INCONSISTENT`. Stop writes and preserve the database for inspection. A stale sequence or reused request with different fields returns 409. The posting guard checks the journal tip. A full reconciliation also compares the wallet balances with journal history.
+
 ## Optional Docker
 Set LEDGER_PG_PASSWORD locally without storing it in source. Run docker compose up -d, inspect docker compose port postgres 5432, then set LEDGER_PG_PORT to that host port before launching. Use only an empty dedicated ledger database. Compose uses a version tag without a pinned image digest. The full suite uses embedded PostgreSQL.
 
