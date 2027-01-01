@@ -16,6 +16,14 @@ On macOS use sh setup.sh, sh verify.sh fast, sh verify.sh full and sh run.sh. ma
 
 The embedded server uses .runtime/data. Back up the directory after shutdown. Preserve the original if startup fails. Check for another instance and restore a known good copy separately. Never force a lock open. Test databases are separate. Reproduce Windows packaging with pwsh -NoProfile -File release.ps1 from a Git working tree with JAVA_HOME set, Git, Edge and PowerShell 7 available. The source archives omit runtime and private logs.
 
+## Try it and share feedback
+
+On a fresh local database, send the sample HOLD request below twice with the same request ID. Both responses should return the same sequence number. The balance should show one reservation of 500 units. Change only the amount and retry with that ID. Expect HTTP 409 and no additional reservation.
+
+[Report what happened](https://github.com/MohitDesabathina/ledgercore/issues/new?template=feedback.yml) if a step was confusing or the result differed. Use synthetic data only. Reports are public.
+
+[Weekly checks](https://github.com/MohitDesabathina/ledgercore/actions/workflows/ci.yml?query=event%3Aschedule) are scheduled to run the full Maven test suite every Tuesday at 09:17 UTC. [Recent test runs](https://github.com/MohitDesabathina/ledgercore/actions/workflows/ci.yml) include pushes and pull requests.
+
 ## Exercise the ledger
 Post a USD transfer, then create a hold. Capture posts the reserved amount, release frees it. View an earlier sequence to check balances. Latest resumes writing. Unknown outcomes keep the same request ID in the current browser tab for safe retries. Currency conversion is out of scope.
 
